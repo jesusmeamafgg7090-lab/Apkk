@@ -1,0 +1,840 @@
+name: Balanco (APK)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Android SDK 34
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null || true
+
+      - name: Criar o projeto do app
+        run: |
+          set -e
+          mkdir -p proj
+          cd proj
+          mkdir -p app app/src/main app/src/main/java/com/balanco/novo app/src/main/res/drawable app/src/main/res/mipmap-anydpi app/src/main/res/values
+          cat > settings.gradle <<'__FIM__'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Balanco"
+          include ':app'
+          __FIM__
+          cat > build.gradle <<'__FIM__'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          __FIM__
+          cat > gradle.properties <<'__FIM__'
+          org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+          android.nonTransitiveRClass=true
+          __FIM__
+          cat > app/build.gradle <<'__FIM__'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.balanco.novo'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId 'com.balanco.novo'
+                  minSdk 29
+                  targetSdk 34
+                  versionCode 1
+                  versionName '2.0'
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          __FIM__
+          cat > app/src/main/AndroidManifest.xml <<'__FIM__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <application
+                  android:allowBackup="false"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:theme="@style/AppTheme">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+              </application>
+
+          </manifest>
+          __FIM__
+          cat > app/src/main/res/values/strings.xml <<'__FIM__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Balanço</string>
+          </resources>
+          __FIM__
+          cat > app/src/main/res/values/colors.xml <<'__FIM__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="bg">#08060F</color>
+              <color name="ic_bg">#0F0A1F</color>
+          </resources>
+          __FIM__
+          cat > app/src/main/res/values/styles.xml <<'__FIM__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">@color/bg</item>
+                  <item name="android:statusBarColor">@color/bg</item>
+                  <item name="android:navigationBarColor">@color/bg</item>
+              </style>
+          </resources>
+          __FIM__
+          cat > app/src/main/res/mipmap-anydpi/ic_launcher.xml <<'__FIM__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_bg" />
+              <foreground android:drawable="@drawable/ic_fg" />
+          </adaptive-icon>
+          __FIM__
+          cat > app/src/main/res/drawable/ic_fg.xml <<'__FIM__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+
+              <!-- trilho -->
+              <path
+                  android:fillColor="#40FFFFFF"
+                  android:pathData="M30,50 L78,50 A4,4 0 0 1 78,58 L30,58 A4,4 0 0 1 30,50 Z" />
+
+              <!-- parte preenchida (do centro ate o ponto) -->
+              <path
+                  android:fillColor="#8B5CF6"
+                  android:pathData="M54,50 L66,50 L66,58 L54,58 Z" />
+
+              <!-- brilho do ponto -->
+              <path
+                  android:fillColor="#33A855F7"
+                  android:pathData="M66,39 A15,15 0 1 1 66,69 A15,15 0 1 1 66,39 Z" />
+
+              <!-- ponto -->
+              <path
+                  android:fillColor="#A78BFA"
+                  android:pathData="M66,43 A11,11 0 1 1 66,65 A11,11 0 1 1 66,43 Z" />
+
+              <!-- reflexo -->
+              <path
+                  android:fillColor="#B3FFFFFF"
+                  android:pathData="M66,49 A5,5 0 1 1 66,59 A5,5 0 1 1 66,49 Z" />
+          </vector>
+          __FIM__
+          cat > app/src/main/java/com/balanco/novo/BalanceSlider.java <<'__FIM__'
+          package com.balanco.novo;
+
+          import android.content.Context;
+          import android.graphics.BlurMaskFilter;
+          import android.graphics.Canvas;
+          import android.graphics.LinearGradient;
+          import android.graphics.Paint;
+          import android.graphics.Path;
+          import android.graphics.RadialGradient;
+          import android.graphics.RectF;
+          import android.graphics.Shader;
+          import android.os.Build;
+          import android.view.HapticFeedbackConstants;
+          import android.view.MotionEvent;
+          import android.view.View;
+
+          /**
+           * Controle de balanco esquerdo/direito.
+           * Passos inteiros de -half ate +half (centro = 0), cada ponto com um "clique" de vibracao.
+           * Nao existe puxao automatico para o centro: o ponto fica exatamente onde o dedo cai.
+           */
+          public class BalanceSlider extends View {
+
+              public interface Listener {
+                  void onStepChanged(int step);
+              }
+
+              private static final int LIGHT = 0xFFD8C8FF;
+
+              private final int half;
+              private final float d;
+              private int step = 0;
+              private boolean pressedNow = false;
+              private float grabOffset = 0f;
+              private Listener listener;
+
+              private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint barGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint tick = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint thumbGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint thumb = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final RectF rect = new RectF();
+              private final RectF arc = new RectF();
+              private final Path path = new Path();
+
+              private float pillTop;
+              private float pillBottom;
+              private float cy;
+              private float trackL;
+              private float trackR;
+              private Shader bodyShader;
+
+              public BalanceSlider(Context context, int half) {
+                  super(context);
+                  this.half = half;
+                  this.d = context.getResources().getDisplayMetrics().density;
+
+                  setLayerType(LAYER_TYPE_SOFTWARE, null);
+                  setContentDescription("Equilíbrio de som esquerdo e direito");
+
+                  stroke.setStyle(Paint.Style.STROKE);
+
+                  track.setStyle(Paint.Style.STROKE);
+                  track.setStrokeCap(Paint.Cap.ROUND);
+                  track.setStrokeWidth(4f * d);
+                  track.setColor(0x33FFFFFF);
+
+                  bar.setStyle(Paint.Style.STROKE);
+                  bar.setStrokeCap(Paint.Cap.ROUND);
+                  bar.setStrokeWidth(4f * d);
+
+                  barGlow.setStyle(Paint.Style.STROKE);
+                  barGlow.setStrokeCap(Paint.Cap.ROUND);
+                  barGlow.setStrokeWidth(7f * d);
+                  barGlow.setMaskFilter(new BlurMaskFilter(7f * d, BlurMaskFilter.Blur.NORMAL));
+
+                  tick.setStyle(Paint.Style.STROKE);
+                  tick.setStrokeCap(Paint.Cap.ROUND);
+                  tick.setStrokeWidth(1.3f * d);
+
+                  thumbGlow.setColor(0xFFA855F7);
+                  thumbGlow.setMaskFilter(new BlurMaskFilter(10f * d, BlurMaskFilter.Blur.NORMAL));
+              }
+
+              public void setListener(Listener l) {
+                  this.listener = l;
+              }
+
+              public int getStep() {
+                  return step;
+              }
+
+              /** Define o passo sem vibrar e sem avisar o listener (usado ao restaurar). */
+              public void setStep(int s) {
+                  step = clamp(s);
+                  invalidate();
+              }
+
+              private int clamp(int s) {
+                  if (s < -half) return -half;
+                  if (s > half) return half;
+                  return s;
+              }
+
+              @Override
+              protected void onMeasure(int widthSpec, int heightSpec) {
+                  setMeasuredDimension(resolveSize(Math.round(280f * d), widthSpec), Math.round(76f * d));
+              }
+
+              @Override
+              protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+                  float pillH = 64f * d;
+                  pillTop = (h - pillH) / 2f;
+                  pillBottom = pillTop + pillH;
+                  cy = h / 2f;
+                  trackL = 2f * d + 58f * d;
+                  trackR = w - 2f * d - 58f * d;
+                  bodyShader = new LinearGradient(0f, pillTop, 0f, pillBottom,
+                          0x33FFFFFF, 0x0CFFFFFF, Shader.TileMode.CLAMP);
+              }
+
+              private float xForStep(int s) {
+                  return trackL + ((s + half) / (2f * half)) * (trackR - trackL);
+              }
+
+              @Override
+              protected void onDraw(Canvas c) {
+                  float w = getWidth();
+                  float rr = (pillBottom - pillTop) / 2f;
+
+                  // borda inferior (efeito de vidro com espessura)
+                  rect.set(2f * d, pillTop + 3f * d, w - 2f * d, pillBottom + 3f * d);
+                  stroke.setColor(0x33A78BFA);
+                  stroke.setStrokeWidth(1.5f * d);
+                  c.drawRoundRect(rect, rr, rr, stroke);
+
+                  // corpo de vidro
+                  rect.set(2f * d, pillTop, w - 2f * d, pillBottom);
+                  fill.setShader(bodyShader);
+                  c.drawRoundRect(rect, rr, rr, fill);
+                  stroke.setColor(0x55FFFFFF);
+                  stroke.setStrokeWidth(1.2f * d);
+                  c.drawRoundRect(rect, rr, rr, stroke);
+
+                  // icones de alto-falante (esquerdo e direito)
+                  int colL = step < 0 ? LIGHT : 0x99FFFFFF;
+                  int colR = step > 0 ? LIGHT : 0x99FFFFFF;
+                  drawSpeaker(c, 2f * d + 28f * d, cy, 22f * d, true, colL);
+                  drawSpeaker(c, w - 2f * d - 28f * d, cy, 22f * d, false, colR);
+
+                  float cx = (trackL + trackR) / 2f;
+                  float tx = xForStep(step);
+
+                  // trilho
+                  c.drawLine(trackL, cy, trackR, cy, track);
+
+                  // marcas de cada ponto
+                  float spacing = (trackR - trackL) / (2f * half);
+                  int stride = spacing >= 5f * d ? 1 : (int) Math.ceil((5f * d) / spacing);
+                  int lo = Math.min(0, step);
+                  int hi = Math.max(0, step);
+                  for (int i = -half; i <= half; i++) {
+                      if (i % stride != 0) continue;
+                      float x = xForStep(i);
+                      float len = (i == 0) ? 7f * d : 4f * d;
+                      boolean lit = i >= lo && i <= hi && step != 0;
+                      tick.setColor(lit ? 0xCCC4B5FD : 0x55FFFFFF);
+                      c.drawLine(x, cy - 4f * d - len, x, cy - 4f * d, tick);
+                      c.drawLine(x, cy + 4f * d, x, cy + 4f * d + len, tick);
+                  }
+
+                  // trecho preenchido, do centro ate o ponto
+                  if (step != 0) {
+                      Shader sh = new LinearGradient(cx, 0f, tx, 0f,
+                              0xFF6D28D9, 0xFFC084FC, Shader.TileMode.CLAMP);
+                      barGlow.setShader(sh);
+                      barGlow.setAlpha(150);
+                      c.drawLine(cx, cy, tx, cy, barGlow);
+                      bar.setShader(sh);
+                      c.drawLine(cx, cy, tx, cy, bar);
+                  }
+
+                  // ponto (brilho + corpo)
+                  float tr = (pressedNow ? 16f : 14f) * d;
+                  thumbGlow.setAlpha(pressedNow ? 210 : 150);
+                  c.drawCircle(tx, cy, tr + 4f * d, thumbGlow);
+                  thumb.setShader(new RadialGradient(tx - tr * 0.3f, cy - tr * 0.35f, tr * 1.5f,
+                          new int[]{0xFFEDE4FF, 0xFFA78BFA, 0xFF7C3AED},
+                          new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                  c.drawCircle(tx, cy, tr, thumb);
+                  stroke.setColor(0x99FFFFFF);
+                  stroke.setStrokeWidth(1.2f * d);
+                  c.drawCircle(tx, cy, tr, stroke);
+              }
+
+              private void drawSpeaker(Canvas c, float cxIcon, float cyIcon, float s, boolean mirror, int color) {
+                  icon.setColor(color);
+                  c.save();
+                  c.translate(cxIcon + (mirror ? -0.04f : 0.04f) * s, cyIcon);
+                  if (mirror) c.scale(-1f, 1f);
+
+                  path.reset();
+                  path.moveTo(-0.50f * s, -0.17f * s);
+                  path.lineTo(-0.30f * s, -0.17f * s);
+                  path.lineTo(-0.02f * s, -0.42f * s);
+                  path.lineTo(-0.02f * s, 0.42f * s);
+                  path.lineTo(-0.30f * s, 0.17f * s);
+                  path.lineTo(-0.50f * s, 0.17f * s);
+                  path.close();
+                  icon.setStyle(Paint.Style.FILL);
+                  c.drawPath(path, icon);
+
+                  icon.setStyle(Paint.Style.STROKE);
+                  icon.setStrokeWidth(1.6f * d);
+                  icon.setStrokeCap(Paint.Cap.ROUND);
+                  float ox = -0.02f * s;
+                  arc.set(ox - 0.22f * s, -0.22f * s, ox + 0.22f * s, 0.22f * s);
+                  c.drawArc(arc, -50f, 100f, false, icon);
+                  arc.set(ox - 0.42f * s, -0.42f * s, ox + 0.42f * s, 0.42f * s);
+                  c.drawArc(arc, -50f, 100f, false, icon);
+
+                  c.restore();
+              }
+
+              @Override
+              public boolean onTouchEvent(MotionEvent e) {
+                  switch (e.getActionMasked()) {
+                      case MotionEvent.ACTION_DOWN: {
+                          if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                          pressedNow = true;
+                          float tx = xForStep(step);
+                          grabOffset = Math.abs(e.getX() - tx) <= 24f * d ? (e.getX() - tx) : 0f;
+                          moveTo(e.getX());
+                          invalidate();
+                          return true;
+                      }
+                      case MotionEvent.ACTION_MOVE:
+                          moveTo(e.getX());
+                          return true;
+                      case MotionEvent.ACTION_UP:
+                      case MotionEvent.ACTION_CANCEL:
+                          pressedNow = false;
+                          invalidate();
+                          return true;
+                      default:
+                          return super.onTouchEvent(e);
+                  }
+              }
+
+              private void moveTo(float x) {
+                  float span = trackR - trackL;
+                  if (span <= 0f) return;
+                  float f = (x - grabOffset - trackL) / span;
+                  if (f < 0f) f = 0f;
+                  if (f > 1f) f = 1f;
+                  int s = Math.round(f * 2f * half) - half;
+                  if (s != step) {
+                      step = s;
+                      haptic();
+                      invalidate();
+                      if (listener != null) listener.onStepChanged(step);
+                  }
+              }
+
+              private void haptic() {
+                  int type = Build.VERSION.SDK_INT >= 34
+                          ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+                          : HapticFeedbackConstants.CLOCK_TICK;
+                  performHapticFeedback(type);
+              }
+          }
+          __FIM__
+          cat > app/src/main/java/com/balanco/novo/GlowRoot.java <<'__FIM__'
+          package com.balanco.novo;
+
+          import android.content.Context;
+          import android.graphics.Canvas;
+          import android.graphics.Paint;
+          import android.graphics.RadialGradient;
+          import android.graphics.Shader;
+          import android.widget.FrameLayout;
+
+          /** Fundo escuro com brilhos roxos suaves. */
+          public class GlowRoot extends FrameLayout {
+
+              private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private Shader glowA;
+              private Shader glowB;
+
+              public GlowRoot(Context context) {
+                  super(context);
+                  setWillNotDraw(false);
+              }
+
+              @Override
+              protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+                  super.onSizeChanged(w, h, oldw, oldh);
+                  float m = Math.max(w, h);
+                  glowA = new RadialGradient(w * 0.15f, h * 0.12f, m * 0.75f,
+                          0x668B5CF6, 0x008B5CF6, Shader.TileMode.CLAMP);
+                  glowB = new RadialGradient(w * 0.95f, h * 0.90f, m * 0.70f,
+                          0x44A855F7, 0x00A855F7, Shader.TileMode.CLAMP);
+              }
+
+              @Override
+              protected void onDraw(Canvas c) {
+                  c.drawColor(0xFF08060F);
+                  p.setShader(glowA);
+                  c.drawRect(0f, 0f, getWidth(), getHeight(), p);
+                  p.setShader(glowB);
+                  c.drawRect(0f, 0f, getWidth(), getHeight(), p);
+              }
+          }
+          __FIM__
+          cat > app/src/main/java/com/balanco/novo/ToneTester.java <<'__FIM__'
+          package com.balanco.novo;
+
+          import android.media.AudioAttributes;
+          import android.media.AudioFormat;
+          import android.media.AudioTrack;
+
+          /**
+           * Toca um bip curto em estereo usando o balanco escolhido no app.
+           * So afeta o proprio teste: nao mexe em nenhuma configuracao do sistema.
+           */
+          public class ToneTester {
+
+              private static final int RATE = 44100;
+
+              private volatile boolean running = false;
+              private volatile int gen = 0;
+              private volatile float left = 1f;
+              private volatile float right = 1f;
+              private Thread thread;
+              private final Runnable onEnded;
+
+              public ToneTester(Runnable onEnded) {
+                  this.onEnded = onEnded;
+              }
+
+              public boolean isPlaying() {
+                  return running;
+              }
+
+              public void setBalance(int step, int half) {
+                  float f = (float) step / (float) half;
+                  left = f > 0f ? 1f - f : 1f;
+                  right = f < 0f ? 1f + f : 1f;
+              }
+
+              public void start() {
+                  if (running) return;
+                  final int my = ++gen;
+                  running = true;
+                  thread = new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          loop(my);
+                      }
+                  }, "balanco-tone");
+                  thread.start();
+              }
+
+              public void stop() {
+                  running = false;
+                  gen++;
+                  Thread t = thread;
+                  thread = null;
+                  if (t != null) {
+                      try {
+                          t.join(400);
+                      } catch (InterruptedException ignored) {
+                      }
+                  }
+              }
+
+              private void loop(int my) {
+                  AudioTrack track = null;
+                  try {
+                      int min = AudioTrack.getMinBufferSize(RATE,
+                              AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT);
+                      final int frames = 1024;
+                      int bytes = Math.max(min, frames * 4 * 4);
+                      track = new AudioTrack.Builder()
+                              .setAudioAttributes(new AudioAttributes.Builder()
+                                      .setUsage(AudioAttributes.USAGE_MEDIA)
+                                      .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                      .build())
+                              .setAudioFormat(new AudioFormat.Builder()
+                                      .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                      .setSampleRate(RATE)
+                                      .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                                      .build())
+                              .setBufferSizeInBytes(bytes)
+                              .setTransferMode(AudioTrack.MODE_STREAM)
+                              .build();
+                      track.play();
+
+                      short[] buf = new short[frames * 2];
+                      double phase = 0.0;
+                      double inc = 2.0 * Math.PI * 440.0 / RATE;
+                      long n = 0;
+                      while (running && gen == my) {
+                          float l = left;
+                          float r = right;
+                          for (int i = 0; i < frames; i++) {
+                              double t = (double) (n % RATE) / RATE;
+                              double env = 0.0;
+                              if (t < 0.45) {
+                                  env = Math.min(Math.min(t / 0.01, (0.45 - t) / 0.02), 1.0);
+                              }
+                              double v = Math.sin(phase) * env * 0.30 * 32767.0;
+                              phase += inc;
+                              if (phase > 2.0 * Math.PI) phase -= 2.0 * Math.PI;
+                              buf[2 * i] = (short) (v * l);
+                              buf[2 * i + 1] = (short) (v * r);
+                              n++;
+                          }
+                          int written = track.write(buf, 0, buf.length);
+                          if (written < 0) break;
+                      }
+                  } catch (Exception ignored) {
+                  } finally {
+                      if (track != null) {
+                          try {
+                              track.pause();
+                              track.flush();
+                          } catch (Exception ignored) {
+                          }
+                          try {
+                              track.release();
+                          } catch (Exception ignored) {
+                          }
+                      }
+                      if (gen == my) {
+                          running = false;
+                          if (onEnded != null) onEnded.run();
+                      }
+                  }
+              }
+          }
+          __FIM__
+          cat > app/src/main/java/com/balanco/novo/MainActivity.java <<'__FIM__'
+          package com.balanco.novo;
+
+          import android.app.Activity;
+          import android.content.SharedPreferences;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.ViewGroup;
+          import android.widget.FrameLayout;
+          import android.widget.LinearLayout;
+          import android.widget.ScrollView;
+          import android.widget.TextView;
+
+          public class MainActivity extends Activity {
+
+              /** 20 passos para cada lado do centro (41 posicoes no total). */
+              private static final int HALF = 20;
+
+              private static final int ACTIVE = 0xFFE9DDFF;
+              private static final int DIM = 0x80FFFFFF;
+
+              private SharedPreferences prefs;
+              private BalanceSlider slider;
+              private TextView lblL;
+              private TextView lblC;
+              private TextView lblR;
+              private TextView btn;
+
+              private final ToneTester tone = new ToneTester(new Runnable() {
+                  @Override
+                  public void run() {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              setTesting(false);
+                          }
+                      });
+                  }
+              });
+
+              private int dp(float v) {
+                  return Math.round(v * getResources().getDisplayMetrics().density);
+              }
+
+              private GradientDrawable glass(int radiusDp, int c1, int c2, int strokeColor) {
+                  GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{c1, c2});
+                  g.setCornerRadius(dp(radiusDp));
+                  g.setStroke(Math.max(1, dp(1)), strokeColor);
+                  return g;
+              }
+
+              private TextView label(String text, int gravity) {
+                  TextView t = new TextView(this);
+                  t.setText(text);
+                  t.setTextSize(13f);
+                  t.setTextColor(DIM);
+                  t.setGravity(gravity);
+                  return t;
+              }
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  prefs = getSharedPreferences("balanco", MODE_PRIVATE);
+
+                  GlowRoot root = new GlowRoot(this);
+
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.setFillViewport(true);
+                  scroll.setVerticalScrollBarEnabled(false);
+                  root.addView(scroll, new FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+                  LinearLayout col = new LinearLayout(this);
+                  col.setOrientation(LinearLayout.VERTICAL);
+                  col.setGravity(Gravity.CENTER);
+                  col.setPadding(dp(16), dp(24), dp(16), dp(24));
+                  scroll.addView(col, new FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  // painel de vidro
+                  LinearLayout panel = new LinearLayout(this);
+                  panel.setOrientation(LinearLayout.VERTICAL);
+                  panel.setPadding(dp(16), dp(22), dp(16), dp(18));
+                  panel.setBackground(glass(28, 0x2AFFFFFF, 0x0AFFFFFF, 0x40FFFFFF));
+                  col.addView(panel, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  TextView title = new TextView(this);
+                  title.setText("Balanço de som");
+                  title.setTextSize(24f);
+                  title.setTextColor(0xFFFFFFFF);
+                  title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                  title.setPadding(dp(4), 0, dp(4), 0);
+                  panel.addView(title);
+
+                  TextView sub = new TextView(this);
+                  sub.setText("Ajuste o equilíbrio do som entre o lado esquerdo e o direito.");
+                  sub.setTextSize(14f);
+                  sub.setTextColor(0xFFB9A8E0);
+                  sub.setPadding(dp(4), dp(6), dp(4), dp(16));
+                  panel.addView(sub);
+
+                  slider = new BalanceSlider(this, HALF);
+                  panel.addView(slider, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  LinearLayout labels = new LinearLayout(this);
+                  labels.setOrientation(LinearLayout.HORIZONTAL);
+                  labels.setPadding(dp(8), dp(2), dp(8), 0);
+                  lblL = label("Esquerda", Gravity.START);
+                  lblC = label("Centro", Gravity.CENTER_HORIZONTAL);
+                  lblR = label("Direita", Gravity.END);
+                  labels.addView(lblL, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  labels.addView(lblC, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  labels.addView(lblR, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                  panel.addView(labels, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  // botao de teste
+                  btn = new TextView(this);
+                  btn.setTextSize(16f);
+                  btn.setTextColor(0xFFFFFFFF);
+                  btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                  btn.setGravity(Gravity.CENTER);
+                  btn.setPadding(dp(36), dp(14), dp(36), dp(14));
+                  btn.setClickable(true);
+                  LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  bp.topMargin = dp(24);
+                  col.addView(btn, bp);
+                  setTesting(false);
+
+                  TextView note = new TextView(this);
+                  note.setText("App independente: não altera o ajuste de balanço do sistema.");
+                  note.setTextSize(12f);
+                  note.setTextColor(0x66FFFFFF);
+                  note.setGravity(Gravity.CENTER);
+                  note.setPadding(dp(24), dp(16), dp(24), 0);
+                  col.addView(note, new LinearLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  // estado salvo
+                  int saved = prefs.getInt("step", 0);
+                  if (saved < -HALF) saved = -HALF;
+                  if (saved > HALF) saved = HALF;
+                  slider.setStep(saved);
+                  refresh(saved);
+                  tone.setBalance(saved, HALF);
+
+                  slider.setListener(new BalanceSlider.Listener() {
+                      @Override
+                      public void onStepChanged(int step) {
+                          prefs.edit().putInt("step", step).apply();
+                          refresh(step);
+                          tone.setBalance(step, HALF);
+                      }
+                  });
+
+                  btn.setOnClickListener(new android.view.View.OnClickListener() {
+                      @Override
+                      public void onClick(android.view.View v) {
+                          if (tone.isPlaying()) {
+                              tone.stop();
+                              setTesting(false);
+                          } else {
+                              tone.setBalance(slider.getStep(), HALF);
+                              tone.start();
+                              setTesting(true);
+                          }
+                      }
+                  });
+
+                  setContentView(root);
+              }
+
+              private void refresh(int s) {
+                  lblL.setTextColor(s < 0 ? ACTIVE : DIM);
+                  lblC.setTextColor(s == 0 ? ACTIVE : DIM);
+                  lblR.setTextColor(s > 0 ? ACTIVE : DIM);
+              }
+
+              private void setTesting(boolean on) {
+                  if (btn == null) return;
+                  GradientDrawable g;
+                  if (on) {
+                      btn.setText("Parar teste");
+                      g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                              new int[]{0x1FFFFFFF, 0x1FFFFFFF});
+                      g.setStroke(Math.max(2, dp(2)), 0xFFA855F7);
+                  } else {
+                      btn.setText("Testar som");
+                      g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                              new int[]{0xFF7C3AED, 0xFFA855F7});
+                      g.setStroke(Math.max(1, dp(1)), 0x66FFFFFF);
+                  }
+                  g.setCornerRadius(dp(40));
+                  btn.setBackground(g);
+              }
+
+              @Override
+              protected void onPause() {
+                  super.onPause();
+                  tone.stop();
+                  setTesting(false);
+              }
+          }
+          __FIM__
+
+      - name: Compilar
+        working-directory: proj
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Guardar o APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Balanco-novo
+          path: proj/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
